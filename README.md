@@ -106,6 +106,9 @@ uv run modal volume get chibi-yomi-data /runs/base runs/
 uv run modal volume get --force chibi-yomi-data /data/words.tsv src/chibi_yomi/words.tsv
 ```
 
+To run a model you trained in the browser, convert it and load it with
+[chibi-runtime](https://github.com/simulacra-inc/chibi-runtime#your-own-model).
+
 ## Acknowledgements
 
 - Pretraining uses sentences of Japanese Wikipedia ([wikimedia/wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia),
