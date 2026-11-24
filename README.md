@@ -1,0 +1,122 @@
+<p align="center"><img src="assets/banner.png" alt="chibi-yomi" width="768"></p>
+
+<p align="center">A small model that gives Japanese text its kana readings and pitch accents, for chibi-tts to speak.</p>
+
+<p align="center">
+  <a href="#benchmarks">Benchmarks</a> · <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#training">Training</a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="assets/badges/license.svg"></a>
+  <img alt="Parameters: 10.3M" src="assets/badges/parameters.svg">
+  <img alt="Weights: 6.8 MB int4" src="assets/badges/weights.svg">
+  <a href="https://github.com/simulacra-inc/chibi-runtime"><img alt="Runs in the browser with chibi-runtime" src="assets/badges/browser.svg"></a>
+  <img alt="Python 3.11" src="assets/badges/python.svg">
+</p>
+
+chibi-yomi is in development, and its weights are not published yet.
+
+## Benchmarks
+
+Accuracy with the English word dictionary, against Haqumei, a front end built on a dictionary and rules, and speed with
+chibi-runtime in Chrome on an Apple M5, on one thread. JSUT has readings and accents written by people, and JKYB the
+accepted readings of its kanji.
+
+<table><tr>
+<td><img src="assets/benchmarks-accuracy.png" alt="Accuracy of chibi-yomi and Haqumei" width="420"></td>
+<td><img src="assets/benchmarks-speed.png" alt="Time per sentence in the browser" width="420"></td>
+</tr></table>
+
+| Evaluation set | chibi-yomi | Haqumei 0.12.4 |
+|---|---:|---:|
+| Sentence readings, JSUT (1,000 sentences) | 83.4% | 85.3% |
+| Accent types, JSUT phrases | 85.5% | 85.6% |
+| Kanji readings, JKYB (13,536 sentences) | 97.5% | 99.3% |
+| Numbers, synthetic (335 sentences) | 82.4% | 57.0% |
+| English words, synthetic (316 sentences) | 64.9% | 52.8% |
+
+The synthetic sets are held-out sentences of the synthetic data an LLM wrote, scored against its readings, which favors
+chibi-yomi. In the browser, a sentence takes 10.1 ms with relaxed SIMD and 14.2 ms with SIMD, with the 6.8 MB int4 file
+and 10.7 MB of WebAssembly memory.
+
+## Architecture
+
+<p align="center"><img src="assets/architecture.png" alt="The network of chibi-yomi" width="900"></p>
+
+A Transformer encoder reads the characters of a sentence. The reading head widens each character into six slots and
+gives each slot a kana or a blank (CTC); the accent head, a Transformer decoder that reads the moras of that reading and
+attends to the characters, tells after which mora the pitch falls, where phrases and pauses break, and which vowels are
+said long. From these, chibi-yomi writes layer 1 for chibi-tts: phonemes, each with a pitch value from 0 to 3.
+
+## Requirements
+
+- Python 3.11 or later and [uv](https://docs.astral.sh/uv/). Reading needs PyTorch, NumPy and safetensors, and runs on a
+  CPU.
+- Making the data and training also need Haqumei 0.12.4, pyarrow and huggingface-hub (the `data` extra) and a
+  [Modal](https://modal.com) account (the `modal` extra).
+
+## Install
+
+```sh
+git clone https://github.com/simulacra-inc/chibi-yomi.git
+cd chibi-yomi
+uv sync
+```
+
+## Quick start
+
+A checkpoint is a folder with `model.safetensors` and `config.json`. The package holds the English word dictionary as
+`chibi_yomi.WORDS`; with it, English words such as push are read in kana.
+
+```python
+import chibi_yomi
+
+reader = chibi_yomi.load("runs/base")
+reader.set_dictionary(chibi_yomi.WORDS)
+r = reader.read("変更をpushしました！")
+print(r.tokens)    # ヘンコウヲ/プ'ッシュシマシタ: ' after the mora the pitch falls after, / between accent phrases
+print(r.symbols)   # layer 1 for chibi-tts: ['<bos>', 'h', 'e', 'N', 'k', 'o', 'o', 'o', '<sp>', 'p', 'u', ...]
+print(r.pitch)     # a pitch value from 0 to 3 for each symbol
+```
+
+`reader.add_word("review", "レビュー")` adds a word to the dictionary, and a sentence with nothing to read raises
+`chibi_yomi.NothingToRead`.
+
+## Command line
+
+```sh
+uv run chibi-yomi read runs/base "今日はいい天気ですね。" --dictionary src/chibi_yomi/words.tsv
+```
+
+The command also has `prepare <step>`, `train`, `evaluate` and `checkpoint`; `uv run chibi-yomi --help` lists them.
+
+## Training
+
+Training has two stages on Modal. The model first learns from 31 million sentences of Japanese Wikipedia with readings
+and accents from Haqumei (2.6 hours on one H100), and then from synthetic data an LLM wrote, with Wikipedia sentences
+mixed in (6 minutes). The synthetic data, `dataset.jsonl` below, is not public.
+
+```sh
+uv sync --extra data --extra modal
+uv run modal run src/chibi_yomi/modal/app.py::upload --dataset dataset.jsonl --jsut-label jsut-label/ \
+    --jkyb common_kanji_source.jsonl --cv test.jsonl --ita ita-corpus/
+uv run modal run --detach src/chibi_yomi/modal/app.py::prepare   # evaluation sets, training data, dictionary
+uv run modal run --detach src/chibi_yomi/modal/app.py::recipe    # pretraining, fine-tuning, checkpoint
+uv run modal volume get chibi-yomi-data /runs/base runs/
+uv run modal volume get --force chibi-yomi-data /data/words.tsv src/chibi_yomi/words.tsv
+```
+
+## Acknowledgements
+
+- Pretraining uses sentences of Japanese Wikipedia ([wikimedia/wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia),
+  20231101.ja, CC BY-SA 4.0).
+- [Haqumei](https://github.com/o24s/haqumei) (Apache-2.0) gives the readings and accents of pretraining, the accents of
+  fine-tuning and the baseline of the benchmarks.
+- The benchmarks use [jsut-label](https://github.com/sarulab-speech/jsut-label),
+  [JKYB-Parakeet](https://github.com/Parakeet-Inc/Joyo-Kanji-Yomi-Benchmark-Parakeet-Edition) (MIT),
+  [common-voice-ja-accepted-spellings](https://huggingface.co/datasets/sakasegawa/common-voice-ja-accepted-spellings)
+  (CC0) and the [ITA corpus](https://github.com/mmorise/ita-corpus).
+
+## License
+
+The code and the weights are under the Apache License 2.0 ([LICENSE](LICENSE)).
