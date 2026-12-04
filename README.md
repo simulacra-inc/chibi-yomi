@@ -33,10 +33,11 @@ accepted readings of its kanji.
 | Accent types, JSUT phrases | 85.5% | 85.6% |
 | Kanji readings, JKYB (13,536 sentences) | 97.5% | 99.3% |
 | Numbers, synthetic (335 sentences) | 82.4% | 57.0% |
-| English words, synthetic (316 sentences) | 64.9% | 52.8% |
+| English words, synthetic (316 sentences) | 69.3% | 57.3% |
 
 The synthetic sets are held-out sentences of the synthetic data an LLM wrote, scored against its readings, which favors
-chibi-yomi. In the browser, a sentence takes 10.1 ms with relaxed SIMD and 14.2 ms with SIMD, with the 6.8 MB int4 file
+chibi-yomi; where English words can be read more than one way, an LLM listed the readings in use, and any of them
+counts. In the browser, a sentence takes 10.1 ms with relaxed SIMD and 14.2 ms with SIMD, with the 6.8 MB int4 file
 and 10.7 MB of WebAssembly memory.
 
 ## Architecture
@@ -66,7 +67,8 @@ uv sync
 ## Quick start
 
 A checkpoint is a folder with `model.safetensors` and `config.json`. The package holds the English word dictionary as
-`chibi_yomi.WORDS`; with it, English words such as push are read in kana.
+`chibi_yomi.WORDS`; with it, English words such as push and phrases such as thank you are read in kana. Some units
+written in letters, such as the kV of 12kV, are read as units right after a number, with or without the dictionary.
 
 ```python
 import chibi_yomi
@@ -79,8 +81,8 @@ print(r.symbols)   # layer 1 for chibi-tts: ['<bos>', 'h', 'e', 'N', 'k', 'o', '
 print(r.pitch)     # a pitch value from 0 to 3 for each symbol
 ```
 
-`reader.add_word("review", "レビュー")` adds a word to the dictionary, and a sentence with nothing to read raises
-`chibi_yomi.NothingToRead`.
+`reader.add_word("review", "レビュー")` adds a word or phrase to the dictionary, and a sentence with nothing to read
+raises `chibi_yomi.NothingToRead`.
 
 ## Command line
 

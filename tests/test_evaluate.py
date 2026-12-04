@@ -1,4 +1,4 @@
-from chibi_yomi.evaluate import analysis_of, normalized, spoken, synthetic_reading
+from chibi_yomi.evaluate import analysis_of, normalized, spoken, synthetic_reading, synthetic_references
 from chibi_yomi.text import moras_of
 
 
@@ -23,6 +23,16 @@ def test_both_ways_of_reading_a_number_compare_equal():
 def test_a_range_may_say_its_unit_once():
     assert same("ベルトを1〜3cm緩める", "ベルトヲイッセンチカラサンセンチメートルユルメル", "ベルトヲイチカラサンセンチユルメル")
     assert same("端末に2〜5GBの空き", "タンマツニニギガカラゴギガバイトノアキ", "タンマツニニカラゴギガバイトノアキ")
+
+
+def test_any_way_through_the_accepted_readings_of_the_phrases_is_right():
+    row = {"text": "RAFの写真", "kana": "アールエーエフノシャシン",
+           "readings": [["アールエーエフノ", "ラフノ"], ["シャシン"]]}
+    refs = synthetic_references(row)
+    assert synthetic_reading(row["text"], "ラフノシャシン") in refs
+    assert synthetic_reading(row["text"], "アールエーエフノシャシン") in refs
+    assert synthetic_reading(row["text"], "ラフノシャシンニ") not in refs
+    assert synthetic_references({"text": "RAFの写真", "kana": "ラフノシャシン"}) == {"ラフノシャシン"}
 
 
 def test_wrong_readings_stay_wrong():

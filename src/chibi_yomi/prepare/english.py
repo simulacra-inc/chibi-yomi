@@ -7,8 +7,12 @@
   where the kana written around the word pin its reading down; for words it never read so, Haqumei's (Haqumei reads
   unknown English words with Kanalizer).
 * Words outside the 20,000 that the LLM read in the training sentences are added too.
+* Phrases: runs of two or more English words joined by spaces that the LLM read in two or more training sentences,
+  where kana pin the run down, with its commonest reading, if a word of the run is in the dictionary and the words
+  read one by one (by the dictionary, or as the LLM read them alone) do not make that reading: thank you is サンキュー,
+  not thank's サンク and ユー. Runs with no word in the dictionary are read by the model, as in training.
 * checked-readings.tsv replaces the readings found wrong when every entry of the dictionary was read on 2026-11-24:
-  about one in five of Haqumei's and one in a hundred of the LLM's.
+  about one in five of Haqumei's and one in a hundred of the LLM's. It may hold phrases too.
 
 Only training sentences are used, so that no evaluation sentence's reading gets into the list.
 """
@@ -20,7 +24,7 @@ import unicodedata
 from multiprocessing import Pool
 from pathlib import Path
 
-from ..text import MARKS, load_dictionary, moras_of, write_dictionary
+from ..text import MARKS, check_word, load_dictionary, moras_of, write_dictionary
 from .haqumei import safe_reading
 from .synthetic import anchor_pattern, is_symbol
 
@@ -28,6 +32,8 @@ from .synthetic import anchor_pattern, is_symbol
 OTHER_LATIN = "À-ÖØ-öø-ɏḀ-ỿ"
 LATIN = re.compile(rf"(?<![A-Za-z{OTHER_LATIN}])[A-Za-z]{{2,}}(?![A-Za-z{OTHER_LATIN}])")
 WORD = re.compile(r"[A-Za-z]{4,}")
+ENGLISH = re.compile(r"[A-Za-z]+(?: +[A-Za-z]+)*")
+PHRASE_SEEN = 2
 PAIR = re.compile(r"([^{}]*)\{([^}]*)\}")
 TOP = 20000
 ROMAN = re.compile(r"^(?=[ivxlcdm]+$)m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$")
@@ -97,6 +103,74 @@ def llm_readings(dataset):
     return found
 
 
+def groups_of(surface):
+    """The runs of a part of a sentence that anchor_pattern reads as one group each (characters that are not kana or
+    symbols, with the spaces between them), each with whether written kana pin its reading down, as in runs_of."""
+    spans, start, end = [], None, None
+    for i, ch in enumerate(surface):
+        if ch.isspace():
+            continue
+        if is_kana(ch) or is_symbol(ch):
+            if start is not None:
+                spans.append((start, end))
+            start = None
+        else:
+            start = i if start is None else start
+            end = i + 1
+    if start is not None:
+        spans.append((start, end))
+    groups = []
+    for k, (s, e) in enumerate(spans):
+        after = surface[e:].lstrip()
+        before = surface[spans[k - 1][1]:s] if k else ""
+        groups.append((surface[s:e], (not after or is_kana(after[0])) and (k == 0 or any(is_kana(c) for c in before))))
+    return groups
+
+
+def llm_runs(dataset):
+    """English words, alone or several joined by spaces, in the training labels -> Counter of the readings given, keyed
+    by the words in lower case joined by single spaces."""
+    found = collections.defaultdict(collections.Counter)
+    with open(dataset, encoding="utf-8") as f:
+        for line in f:
+            r = json.loads(line)
+            if r["split"] != "train":
+                continue
+            label = unicodedata.normalize("NFKC", r["label"])
+            for surface, reading in PAIR.findall(label):
+                surface = surface.lstrip("/_ ")
+                reading = reading.replace("'", "").replace("？", "")
+                if "|" in reading or not ENGLISH.search(surface):
+                    continue
+                m = re.fullmatch(anchor_pattern(surface, groups=True), reading)
+                groups = groups_of(surface)
+                if m is None or (m.lastindex or 0) != len(groups):
+                    continue
+                for k, (run, pinned) in enumerate(groups, 1):
+                    if pinned and ENGLISH.fullmatch(run):
+                        found[" ".join(run.lower().split())][m.group(k)] += 1
+    return found
+
+
+def phrases(runs, words):
+    """The phrases to add to the dictionary ``words`` (see the module's notes) -> {phrase: reading}."""
+    out = {}
+    for phrase, readings in runs.items():
+        parts = phrase.split()
+        if len(parts) < 2 or sum(readings.values()) < PHRASE_SEEN or not any(w in words for w in parts):
+            continue
+        reading = readings.most_common(1)[0][0]
+        alone = [words.get(w) or (runs[w].most_common(1)[0][0] if w in runs else None) for w in parts]
+        if None not in alone and "".join(alone) == reading:
+            continue
+        try:
+            check_word(phrase, reading)
+        except ValueError:
+            continue
+        out[phrase] = reading
+    return out
+
+
 def haqumei_reading(word):
     reading = safe_reading(word)
     if not reading:
@@ -146,5 +220,7 @@ def build(parts, dataset, out, workers=8):
         words[word] = checked.get(word, readings.most_common(1)[0][0])
         kinds["checked" if word in checked else "llm, outside the commonest"] += 1
     kinds["checked, not in the dictionary"] = len(checked.keys() - words.keys())
-    write_dictionary(out, words)
+    found = {p: checked.get(p, r) for p, r in phrases(llm_runs(dataset), words).items()}
+    kinds["phrase"] = len(found)
+    write_dictionary(out, words | found)
     return dict(kinds)

@@ -6,7 +6,9 @@
 * cv.jsonl: Common Voice 8.0 ja test, 4,483 sentences, with the readings an LLM allowed for each run of kanji, digits
   and letters (huggingface.co/datasets/sakasegawa/common-voice-ja-accepted-spellings, CC0).
 * ita.jsonl: the ITA corpus, 424 sentences with their pronunciation (public domain).
-* synthetic.jsonl: the evaluation sentences of the synthetic data (splits eval and number-eval), with the LLM's kana.
+* synthetic.jsonl: the evaluation sentences of the synthetic data (splits eval and number-eval), with the LLM's kana,
+  and, where a file of accepted readings has the sentence, the readings accepted for each of its phrases (readings:
+  a list of kana for each phrase, in order): an LLM listed every reading in use of the phrases with Latin letters.
 * exclude.txt: every sentence of JSUT basic5000, JKYB, Common Voice test and ITA, to keep them out of Wikipedia.
 """
 import json
@@ -55,16 +57,18 @@ def jsonl(path):
     return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def build(out, jsut_label, jkyb, cv, ita_corpus, dataset):
+def build(out, jsut_label, jkyb, cv, ita_corpus, dataset, accepted=None):
     """Write the sets to ``out``. ``jkyb`` and ``cv`` are the JSON Lines files (common_kanji_source.jsonl and
-    8.0/test.jsonl); ``jsut_label`` and ``ita_corpus`` are folders; ``dataset`` is the synthetic data."""
+    8.0/test.jsonl); ``jsut_label`` and ``ita_corpus`` are folders; ``dataset`` is the synthetic data and ``accepted``
+    the accepted readings of its sentences ({"text", "phrases": [{"text", "kana": [readings]}]} a line), if any."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     jsut_rows, jsut_all = jsut(jsut_label)
     jkyb_rows = jsonl(jkyb)
     cv_rows = jsonl(cv)
     ita_rows = ita(ita_corpus)
-    synthetic = [{"split": s, "run": run, "text": t, "kana": k}
+    readings = {r["text"]: [p["kana"] for p in r["phrases"]] for r in jsonl(accepted)} if accepted else {}
+    synthetic = [{"split": s, "run": run, "text": t, "kana": k} | ({"readings": readings[t]} if t in readings else {})
                  for s, run, t, k in lines(dataset, splits={"eval", "number-eval"})]
     sets = {"jsut": jsut_rows, "jkyb": jkyb_rows, "cv": cv_rows, "ita": ita_rows, "synthetic": synthetic}
     for name, rows in sets.items():

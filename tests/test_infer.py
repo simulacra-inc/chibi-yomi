@@ -19,7 +19,7 @@ def test_a_batch_reads_as_each_sentence_alone(reader, sentences):
 def test_dictionary_words_replace_english_in_any_case_and_can_be_added(reader, tmp_path):
     assert reader.prepare("変更をpushした") == "変更をpushした"
     path = tmp_path / "words.tsv"
-    path.write_text("chibi-yomi-words 1\npush\tプッシュ\n", encoding="utf-8")
+    path.write_text("chibi-yomi-words 2\npush\tプッシュ\n", encoding="utf-8")
     assert reader.set_dictionary(path) == 1
     reader.add_word("Review", "レビュー")
     assert reader.prepare("PUSHとreviewとITとpushed") == "プッシュとレビューとITとpushed"

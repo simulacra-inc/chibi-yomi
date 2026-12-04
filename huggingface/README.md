@@ -28,7 +28,7 @@ phonemes, each with a pitch value from 0 to 3. The code and the training are in
 | File | What it is |
 |---|---|
 | `model.safetensors`, `config.json` | The checkpoint, float32, for the `chibi_yomi` Python package (41.1 MB) |
-| `words.tsv` | The English word dictionary, 8,819 words and their kana, the same file as the package's `chibi_yomi.WORDS` (0.2 MB) |
+| `words.tsv` | The English word dictionary, 8,819 words and 65 phrases and their kana, the same file as the package's `chibi_yomi.WORDS` (0.2 MB) |
 | `chibi-runtime/chibi-yomi-int8.gguf` | For [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime) in the browser, int8 weights (11.2 MB) |
 | `chibi-runtime/chibi-yomi-int4.gguf` | The same with int4 weights (6.8 MB) |
 
@@ -47,7 +47,7 @@ hf download simulacra-inc/chibi-yomi model.safetensors config.json --local-dir c
 import chibi_yomi
 
 reader = chibi_yomi.load("chibi-yomi")
-reader.set_dictionary(chibi_yomi.WORDS)   # English words such as push are read in kana
+reader.set_dictionary(chibi_yomi.WORDS)   # English words such as push, and phrases, are read in kana
 r = reader.read("変更をpushしました！")
 print(r.tokens)    # ヘンコウヲ/プ'ッシュシマシタ: ' after the mora the pitch falls after, / between accent phrases
 print(r.symbols)   # layer 1 for chibi-tts: ['<bos>', 'h', 'e', 'N', 'k', 'o', 'o', 'o', '<sp>', 'p', 'u', ...]
@@ -70,7 +70,8 @@ Accuracy with the English word dictionary, against [Haqumei](https://github.com/
 dictionary and rules. [JSUT](https://github.com/sarulab-speech/jsut-label) has readings and accents written by people
 and [JKYB](https://github.com/Parakeet-Inc/Joyo-Kanji-Yomi-Benchmark-Parakeet-Edition) the accepted readings of its
 kanji; the numbers and English words are held-out sentences of the fine-tuning data, scored against its readings, which
-favors chibi-yomi.
+favors chibi-yomi. Where English words can be read more than one way, an LLM listed the readings in use, and any of
+them counts.
 
 | Evaluation set | chibi-yomi | Haqumei 0.12.4 |
 |---|---:|---:|
@@ -78,7 +79,7 @@ favors chibi-yomi.
 | Accent types, JSUT phrases | 85.5% | 85.6% |
 | Kanji readings, JKYB (13,536 sentences) | 97.5% | 99.3% |
 | Numbers (335 sentences) | 82.4% | 57.0% |
-| English words (316 sentences) | 64.9% | 52.8% |
+| English words (316 sentences) | 69.3% | 57.3% |
 
 The GitHub repository has the speed in the browser and the rest of the benchmarks.
 
@@ -90,7 +91,8 @@ The GitHub repository has the speed in the browser and the rest of the benchmark
 - Fine-tuning: synthetic data an LLM wrote (sentences and their readings, not public), with Wikipedia sentences mixed in
   and the accents from Haqumei.
 - `words.tsv`: English words common in the Wikipedia sentences or found in the fine-tuning sentences, read as the
-  fine-tuning sentences read them or else by Haqumei, and corrected where a reading was wrong.
+  fine-tuning sentences read them or else by Haqumei, and corrected where a reading was wrong; and phrases such as thank
+  you that the fine-tuning sentences read otherwise than word by word.
 
 ## License
 

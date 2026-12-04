@@ -9,9 +9,10 @@
 Usage (from the repository):
 
     modal run src/chibi_yomi/modal/app.py::upload --dataset dataset.jsonl --jsut-label jsut-label/ \
-        --jkyb common_kanji_source.jsonl --cv test.jsonl --ita ita-corpus/
+        --jkyb common_kanji_source.jsonl --cv test.jsonl --ita ita-corpus/ [--accepted accepted.jsonl]
     modal run --detach src/chibi_yomi/modal/app.py::prepare             # data: about an hour
     modal run src/chibi_yomi/modal/app.py::words                        # the English word dictionary alone
+    modal run src/chibi_yomi/modal/app.py::evalsets                     # the evaluation sets alone
     modal run --detach src/chibi_yomi/modal/app.py::recipe              # pretraining, fine-tuning, the checkpoint
     modal run src/chibi_yomi/modal/app.py::evaluate --models "base=/vol/runs/base" --haqumei
     modal volume get chibi-yomi-data /runs/base runs/
@@ -37,6 +38,7 @@ image = (
 )
 V = Path("/vol")
 SOURCES, EVALSETS, WIKI, DATA, RUNS = V / "sources", V / "evalsets", V / "wikipedia", V / "data", V / "runs"
+ACCEPTED = SOURCES / "synthetic-accepted.jsonl"     # the accepted readings of the synthetic sentences, if uploaded
 WIKI_FILES = 15
 
 # The recipe: pretraining on all of Wikipedia, then fine-tuning on the synthetic data with three of the sixteen
@@ -50,14 +52,26 @@ FINETUNE = ("--data /vol/data/synthetic-train.npz --data /vol/data/wiki-14.npz@0
 
 # --- Data -----------------------------------------------------------------------------------------------------
 
+def build_evalsets():
+    from chibi_yomi.prepare.evalsets import build
+    print(build(EVALSETS, SOURCES / "jsut-label", SOURCES / "jkyb.jsonl", SOURCES / "cv-test.jsonl", SOURCES / "ita",
+                SOURCES / "dataset.jsonl", ACCEPTED if ACCEPTED.exists() else None))
+
+
+@app.function(image=image, volumes={"/vol": volume}, timeout=3600, cpu=2, memory=8192)
+def evalsets():
+    """The evaluation sets alone."""
+    volume.reload()
+    build_evalsets()
+    volume.commit()
+
+
 @app.function(image=image, volumes={"/vol": volume}, timeout=3 * 3600, cpu=4, memory=8192)
 def sources():
     """The evaluation sets, which Wikipedia's sentences are kept apart from, and Wikipedia."""
     from huggingface_hub import snapshot_download
 
-    from chibi_yomi.prepare.evalsets import build
-    print(build(EVALSETS, SOURCES / "jsut-label", SOURCES / "jkyb.jsonl", SOURCES / "cv-test.jsonl", SOURCES / "ita",
-                SOURCES / "dataset.jsonl"))
+    build_evalsets()
     snapshot_download("wikimedia/wikipedia", repo_type="dataset", allow_patterns=["20231101.ja/*"],
                       local_dir=WIKI / "raw")
     volume.commit()
@@ -194,9 +208,11 @@ def evaluate_models(models: str, haqumei: bool):
 # --- Entry points (run on this computer) -----------------------------------------------------------------------
 
 @app.local_entrypoint()
-def upload(dataset: str, jsut_label: str, jkyb: str, cv: str, ita: str):
+def upload(dataset: str, jsut_label: str, jkyb: str, cv: str, ita: str, accepted: str = ""):
     with volume.batch_upload(force=True) as batch:
         batch.put_file(dataset, "/sources/dataset.jsonl")
+        if accepted:
+            batch.put_file(accepted, "/sources/synthetic-accepted.jsonl")
         for name in ("text_kana/basic5000.yaml", "e2e_symbol/phoneme.yaml"):
             batch.put_file(Path(jsut_label) / name, f"/sources/jsut-label/{name}")
         batch.put_file(jkyb, "/sources/jkyb.jsonl")

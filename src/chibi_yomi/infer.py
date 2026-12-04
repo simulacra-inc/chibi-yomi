@@ -41,7 +41,8 @@ class Reader:
         return len(self.words)
 
     def add_word(self, word, reading):
-        """Add an English word of four or more letters, or replace its reading; any case of it is replaced."""
+        """Add an English word of four or more letters, or a phrase of words joined by single spaces, or replace its
+        reading; any case of it is replaced."""
         self.words[check_word(word, reading)] = reading
 
     def prepare(self, text):

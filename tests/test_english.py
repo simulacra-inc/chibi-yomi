@@ -1,7 +1,9 @@
 import gzip
 import json
 
-from chibi_yomi.prepare.english import CHECKED, count, llm_readings
+import collections
+
+from chibi_yomi.prepare.english import CHECKED, count, llm_readings, llm_runs, phrases
 from chibi_yomi.text import load_dictionary
 
 
@@ -33,3 +35,18 @@ def test_a_run_of_ascii_letters_beside_another_latin_letter_is_not_a_word(tmp_pa
 
 def test_every_checked_reading_is_one_layer1_can_read():
     assert load_dictionary(CHECKED)
+
+
+def test_a_phrase_is_kept_only_where_its_words_read_one_by_one_would_not_make_its_reading(tmp_path):
+    path = write_labels(tmp_path / "dataset.jsonl", [
+        "Thank youって{サンキューッテ}", "/Thank youと{サンキュート}", "/youが{ユーガ}",
+        "Apple Watchを{アップルウォッチヲ}", "/Apple Watchで{アップルウォッチデ}",
+        "See youと{シーユート}", "/See youって{シーユーッテ}",                # no word of it in the dictionary
+        "Good jobと{グッジョブト}",                                            # seen once
+        "Free Wi-Fiで{フリーワイファイデ}",                                    # not pinned down: Wi-Fi follows
+    ])
+    runs = llm_runs(path)
+    assert runs["thank you"] == collections.Counter({"サンキュー": 2})
+    assert "free wi" not in runs
+    words = {"thank": "サンク", "apple": "アップル", "watch": "ウォッチ", "good": "グッド"}
+    assert phrases(runs, words) == {"thank you": "サンキュー"}

@@ -10,11 +10,13 @@ both sides (normalized), so that the kana form and the spoken form count as the 
 * ITA: sentences whose reading matches the pronunciation (イウ and ユウ are the same).
 * Synthetic: for each run of the evaluation sentences, sentences whose kana match the LLM's, with long vowels compared
   in the spoken form and the two right ways of reading some numbers (VARIANTS: ジップン and ジュップン, センチ and
-  センチメートル, ...) counted as one.
+  センチメートル, ...) counted as one. Where the set gives the readings accepted for each phrase (readings), any way
+  through them counts.
 """
 import difflib
 import itertools
 import json
+import math
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -385,19 +387,29 @@ def synthetic_reading(text, kana):
     return kana
 
 
+def synthetic_references(row):
+    """The readings of a synthetic row that count as right, as synthetic_reading writes them: each way through the
+    readings accepted for its phrases, or the LLM's kana where the set gives none (or more ways than MAX_PATHS)."""
+    phrases = row.get("readings")
+    ways = [row["kana"]]
+    if phrases and math.prod(len(p) for p in phrases) <= MAX_PATHS:
+        ways = ["".join(way) for way in itertools.product(*phrases)]
+    return {synthetic_reading(row["text"], kana) for kana in ways} - {None}
+
+
 def synthetic_table(rows, outputs):
     groups = sorted({(r["split"], r["run"]) for r in rows})
     lines = ["### 合成データの評価用（LLM の仮名と文の読みが一致した割合。長音は発音の形で比べ、どちらも正しい数の"
-             "読み方の揺れは同じとみなす）", "",
+             "読み方の揺れは同じとみなす。句ごとに認める読みがある文は、そのどれでもよい）", "",
              "| | " + " | ".join(f"{run}（{split}、{sum(r['run'] == run and r['split'] == split for r in rows)}）"
                                 for split, run in groups) + " |",
              "|---|" + "---|" * len(groups)]
-    references = [synthetic_reading(r["text"], r["kana"]) for r in rows]
+    references = [synthetic_references(r) for r in rows]
     for name, out in outputs.items():
         cells = []
         for split, run in groups:
             items = [(o, r, ref) for o, r, ref in zip(out, rows, references) if r["run"] == run and r["split"] == split]
-            right = sum(o is not None and ref is not None and synthetic_reading(r["text"], o.translate(MARKS)) == ref
+            right = sum(o is not None and synthetic_reading(r["text"], o.translate(MARKS)) in ref
                         for o, r, ref in items)
             cells.append(f"{right / len(items):.1%}")
         lines.append(f"| {name} | " + " | ".join(cells) + " |")

@@ -17,7 +17,7 @@ def cmd_read(args):
 
 def prepare_evalsets(args):
     from .prepare.evalsets import build
-    print(build(args.out, args.jsut_label, args.jkyb, args.cv, args.ita, args.dataset))
+    print(build(args.out, args.jsut_label, args.jkyb, args.cv, args.ita, args.dataset, args.accepted))
 
 
 def prepare_wikipedia(args):
@@ -100,6 +100,7 @@ def main(argv=None):
     s.add_argument("--cv", required=True, help="common-voice-ja-accepted-spellings's 8.0/test.jsonl")
     s.add_argument("--ita", required=True, help="a folder with the ITA corpus's *_transcript_ruby_utf8.txt")
     s.add_argument("--dataset", required=True, help="the synthetic data (JSON Lines)")
+    s.add_argument("--accepted", help="the accepted readings of the synthetic sentences' phrases (JSON Lines)")
     s.add_argument("--out", required=True)
     s = steps.add_parser("wikipedia", help="cut Wikipedia into sentences")
     s.add_argument("--source", required=True, help="the folder of wikimedia/wikipedia's 20231101.ja parquet files")
