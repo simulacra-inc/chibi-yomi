@@ -7,6 +7,9 @@
   where the kana written around the word pin its reading down; for words it never read so, Haqumei's (Haqumei reads
   unknown English words with Kanalizer).
 * Words outside the 20,000 that the LLM read in the training sentences are added too.
+* A word that Wikipedia writes more often as a piece of a longer word with other Latin letters (rgen of Jürgen, ndez
+  of Fernández) is left out: the dictionary replaces whole runs of ASCII letters, and would read Jürgen as
+  Jüアールジーイーエヌ.
 * Phrases: runs of two or more English words joined by spaces that the LLM read in two or more training sentences,
   where kana pin the run down, with its commonest reading, if a word of the run is in the dictionary and the words
   read one by one (by the dictionary, or as the LLM read them alone) do not make that reading: thank you is サンキュー,
@@ -31,6 +34,7 @@ from .synthetic import anchor_pattern, is_symbol
 # A run of ASCII letters beside another Latin letter is a piece of a longer word: Hergé gave herg, Führer hrer.
 OTHER_LATIN = "À-ÖØ-öø-ɏḀ-ỿ"
 LATIN = re.compile(rf"(?<![A-Za-z{OTHER_LATIN}])[A-Za-z]{{2,}}(?![A-Za-z{OTHER_LATIN}])")
+PIECE = re.compile(rf"(?<=[{OTHER_LATIN}])[A-Za-z]{{2,}}(?![A-Za-z])|(?<![A-Za-z])[A-Za-z]{{2,}}(?=[{OTHER_LATIN}])")
 WORD = re.compile(r"[A-Za-z]{4,}")
 ENGLISH = re.compile(r"[A-Za-z]+(?: +[A-Za-z]+)*")
 PHRASE_SEEN = 2
@@ -41,14 +45,18 @@ CHECKED = Path(__file__).with_name("checked-readings.tsv")
 
 
 def count(part):
-    """One file of Wikipedia sentences -> (occurrences, all-capital occurrences) of each word in lower case."""
-    total, upper = collections.Counter(), collections.Counter()
+    """One file of Wikipedia sentences -> (occurrences, all-capital occurrences, occurrences as a piece of a longer
+    word) of each word in lower case."""
+    total, upper, pieces = collections.Counter(), collections.Counter(), collections.Counter()
     with gzip.open(part, "rt", encoding="utf-8") as f:
         for line in f:
-            for w in LATIN.findall(unicodedata.normalize("NFKC", line)):
+            line = unicodedata.normalize("NFKC", line)
+            for w in LATIN.findall(line):
                 total[w.lower()] += 1
                 upper[w.lower()] += w.isupper()
-    return total, upper
+            for w in PIECE.findall(line):
+                pieces[w.lower()] += 1
+    return total, upper, pieces
 
 
 def is_kana(ch):
@@ -188,10 +196,11 @@ def build(parts, dataset, out, workers=8):
     words kept and left out."""
     with Pool(workers) as pool:
         counted = pool.map(count, parts)
-    total, upper = collections.Counter(), collections.Counter()
-    for t, u in counted:
+    total, upper, pieces = collections.Counter(), collections.Counter(), collections.Counter()
+    for t, u, p in counted:
         total.update(t)
         upper.update(u)
+        pieces.update(p)
     ranked = [w for w, _ in total.most_common() if not ROMAN.match(w)][:TOP]
     llm = llm_readings(dataset)
     checked = load_dictionary(CHECKED)
@@ -202,6 +211,9 @@ def build(parts, dataset, out, workers=8):
             continue
         if upper[word] >= 0.8 * total[word]:
             kinds["abbreviation"] += 1
+            continue
+        if pieces[word] > total[word]:
+            kinds["piece of a longer word"] += 1
             continue
         if word in checked:
             reading, source = checked[word], "checked"
@@ -216,6 +228,9 @@ def build(parts, dataset, out, workers=8):
         words[word] = reading
     for word, readings in llm.items():
         if word in words or len(word) < 4 or (total[word] and upper[word] >= 0.8 * total[word]):
+            continue
+        if pieces[word] > total[word]:
+            kinds["piece of a longer word"] += 1
             continue
         words[word] = checked.get(word, readings.most_common(1)[0][0])
         kinds["checked" if word in checked else "llm, outside the commonest"] += 1

@@ -42,12 +42,13 @@ ACCEPTED = SOURCES / "synthetic-accepted.jsonl"     # the accepted readings of t
 WIKI_FILES = 15
 
 # The recipe: pretraining on all of Wikipedia, then fine-tuning on the synthetic data with three of the sixteen
-# shards of the last Wikipedia file mixed in.
+# shards of the last Wikipedia file mixed in, and with the synthetic sentences that have Latin letters shown twice.
 PRETRAIN = ("--steps 120000 --batch 512 --lr 1e-3 --warmup 2000 --eval-every 5000 "
             "--valid /vol/data/wiki-valid.npz --valid /vol/data/synthetic-valid.npz")
 FINETUNE = ("--data /vol/data/synthetic-train.npz --data /vol/data/wiki-14.npz@0,1,2 "
+            "--data /vol/data/synthetic-english.npz "
             "--valid /vol/data/wiki-valid.npz --valid /vol/data/synthetic-valid.npz "
-            "--steps 8000 --batch 128 --lr 3e-4 --warmup 400 --eval-every 1000")
+            "--steps 12000 --batch 128 --lr 3e-4 --warmup 400 --eval-every 1000")
 
 
 # --- Data -----------------------------------------------------------------------------------------------------

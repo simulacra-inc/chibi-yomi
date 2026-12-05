@@ -9,6 +9,9 @@ comes from Haqumei where Haqumei's kana are the same, so elsewhere a sentence te
 
 Each training sentence with English words of four or more letters gets one more copy with their case changed (push,
 Push, PUSH; the reading is the same). Words of three letters or fewer (IT and it) and of mixed case (iPhone) stay.
+
+The training sentences with two or more Latin letters in a row also go to synthetic-english.npz, which fine-tuning
+shows a second time: the model reads an abbreviation or a short word well only after it has seen it in many sentences.
 """
 import json
 import random
@@ -23,6 +26,7 @@ from .haqumei import accent_labels, long_labels, safe_reading
 
 SKIP_RUNS = ("gen-pilot", "gen2-check")
 CASE_WORD = re.compile(r"[A-Za-z]{4,}")
+LATIN = re.compile(r"[A-Za-z]{2,}")
 
 
 def is_symbol(char):
@@ -172,10 +176,9 @@ def case_variant(text, rng):
     return CASE_WORD.sub(change, text)
 
 
-def rows_by_split(path, workers=8):
-    items = lines(path)
-    with Pool(workers) as pool:
-        results = pool.map(row, items, chunksize=200)
+def with_case_copies(results):
+    """[(split, row)] -> {split: rows}, each training sentence with English words of four or more letters followed by
+    its case copy."""
     by_split, rng = {}, random.Random(0)
     for split, r in results:
         by_split.setdefault(split, []).append(r)
@@ -187,9 +190,17 @@ def rows_by_split(path, workers=8):
 
 
 def write(path, out, workers=8):
-    """The synthetic data -> synthetic-<split>.npz in ``out``. -> counts of each split."""
+    """The synthetic data -> synthetic-<split>.npz in ``out``, and its training sentences with Latin letters ->
+    synthetic-english.npz. -> counts of each file."""
+    items = lines(path)
+    with Pool(workers) as pool:
+        results = pool.map(row, items, chunksize=200)
+    english = [r for item, r in zip(items, results)
+               if item[0] == "train" and LATIN.search(unicodedata.normalize("NFKC", item[2]))]
+    files = {f"synthetic-{split}": rows for split, rows in with_case_copies(results).items()}
+    files["synthetic-english"] = with_case_copies(english).get("train", [])
     counts = {}
-    for split, rows in rows_by_split(path, workers).items():
-        kept = data.save(Path(out) / f"synthetic-{split}.npz", rows)
-        counts[split] = {"kept": kept, "of": len(rows), "with accent": sum(r[2] is not None for r in rows)}
+    for name, rows in files.items():
+        kept = data.save(Path(out) / f"{name}.npz", rows)
+        counts[name] = {"kept": kept, "of": len(rows), "with accent": sum(r[2] is not None for r in rows)}
     return counts

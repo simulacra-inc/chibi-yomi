@@ -29,11 +29,11 @@ accepted readings of its kanji.
 
 | Evaluation set | chibi-yomi | Haqumei 0.12.4 |
 |---|---:|---:|
-| Sentence readings, JSUT (1,000 sentences) | 83.4% | 85.3% |
-| Accent types, JSUT phrases | 85.5% | 85.6% |
-| Kanji readings, JKYB (13,536 sentences) | 97.5% | 99.3% |
-| Numbers, synthetic (335 sentences) | 82.4% | 57.0% |
-| English words, synthetic (316 sentences) | 69.3% | 57.3% |
+| Sentence readings, JSUT (1,000 sentences) | 83.5% | 85.3% |
+| Accent types, JSUT phrases | 85.6% | 85.7% |
+| Kanji readings, JKYB (13,536 sentences) | 97.4% | 99.3% |
+| Numbers, synthetic (335 sentences) | 85.4% | 57.0% |
+| English words, synthetic (316 sentences) | 83.5% | 57.3% |
 
 The synthetic sets are held-out sentences of the synthetic data an LLM wrote, scored against its readings, which favors
 chibi-yomi; where English words can be read more than one way, an LLM listed the readings in use, and any of them
@@ -96,7 +96,8 @@ The command also has `prepare <step>`, `train`, `evaluate` and `checkpoint`; `uv
 
 Training has two stages on Modal. The model first learns from 31 million sentences of Japanese Wikipedia with readings
 and accents from Haqumei (2.6 hours on one H100), and then from synthetic data an LLM wrote, with Wikipedia sentences
-mixed in (6 minutes). The synthetic data, `dataset.jsonl` below, is not public.
+mixed in and the synthetic sentences with English words shown twice (9 minutes). The synthetic data, `dataset.jsonl`
+below, is not public.
 
 ```sh
 uv sync --extra data --extra modal

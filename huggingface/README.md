@@ -28,7 +28,7 @@ phonemes, each with a pitch value from 0 to 3. The code and the training are in
 | File | What it is |
 |---|---|
 | `model.safetensors`, `config.json` | The checkpoint, float32, for the `chibi_yomi` Python package (41.1 MB) |
-| `words.tsv` | The English word dictionary, 8,819 words and 65 phrases and their kana, the same file as the package's `chibi_yomi.WORDS` (0.2 MB) |
+| `words.tsv` | The English word dictionary, 8,834 words and 64 phrases and their kana, the same file as the package's `chibi_yomi.WORDS` (0.2 MB) |
 | `chibi-runtime/chibi-yomi-int8.gguf` | For [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime) in the browser, int8 weights (11.2 MB) |
 | `chibi-runtime/chibi-yomi-int4.gguf` | The same with int4 weights (6.8 MB) |
 
@@ -75,11 +75,11 @@ them counts.
 
 | Evaluation set | chibi-yomi | Haqumei 0.12.4 |
 |---|---:|---:|
-| Sentence readings, JSUT (1,000 sentences) | 83.4% | 85.3% |
-| Accent types, JSUT phrases | 85.5% | 85.6% |
-| Kanji readings, JKYB (13,536 sentences) | 97.5% | 99.3% |
-| Numbers (335 sentences) | 82.4% | 57.0% |
-| English words (316 sentences) | 69.3% | 57.3% |
+| Sentence readings, JSUT (1,000 sentences) | 83.5% | 85.3% |
+| Accent types, JSUT phrases | 85.6% | 85.7% |
+| Kanji readings, JKYB (13,536 sentences) | 97.4% | 99.3% |
+| Numbers (335 sentences) | 85.4% | 57.0% |
+| English words (316 sentences) | 83.5% | 57.3% |
 
 The GitHub repository has the speed in the browser and the rest of the benchmarks.
 
