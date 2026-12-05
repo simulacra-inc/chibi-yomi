@@ -56,6 +56,12 @@ def test_english_words_are_replaced_whatever_their_case_and_only_as_whole_runs()
     assert substitute("push1", words) == "プッシュ1"
 
 
+def test_ascii_letters_beside_other_latin_letters_are_left_to_the_model():
+    words = {"rich": "リッチ", "push": "プッシュ"}
+    assert substitute("Zürichのrich", words) == "Zürichのリッチ"
+    assert substitute("pushé push́ push", words) == "pushé push́ プッシュ"
+
+
 def test_a_phrase_is_read_as_a_whole_before_its_words():
     words = {"thank": "サンク", "thank you": "サンキュー", "thank you for coming": "サンキューフォーカミング"}
     assert substitute("Thank youと言った", words) == "サンキューと言った"

@@ -12,7 +12,10 @@ DICTIONARY = "chibi-yomi-words 2"
 WORDS = Path(__file__).with_name("words.tsv")      # the standard dictionary, which prepare/english.py makes
 WORD = re.compile(r"[A-Za-z]{4,}")
 PHRASE = re.compile(r"[A-Za-z]+(?: [A-Za-z]+)+")
-LETTERS = re.compile(r"[A-Za-z]+")
+# The Latin letters other than ASCII ones, as ranges of a character class. A run of ASCII letters beside one of them or
+# beside a combining mark is a piece of a longer word (the rich of Zürich), which the dictionary does not replace.
+OTHER_LATIN = "À-ÖØ-öø-ɏḀ-ỿ"
+LETTERS = re.compile(rf"[A-Za-z{OTHER_LATIN}̀-ͯ]+")
 DIGITS = set("0123456789")
 KANA_ONLY = re.compile(r"[ァ-ヺー]+")
 
@@ -153,8 +156,9 @@ def in_dictionary(text, runs, words, longest):
 def substitute(text, words):
     """``text`` with each run of ASCII letters that is a unit after a number (UNITS) read as one, and each that the
     dictionary ``words`` has replaced by its kana, in any case: a phrase (runs joined by spaces) before a word, the
-    longest first. Only whole runs are replaced."""
-    runs = [m.span() for m in LETTERS.finditer(text)]
+    longest first. Only whole runs are replaced, and a run of Latin letters with any that are not ASCII (Zürich) is left
+    to the model."""
+    runs = [m.span() for m in LETTERS.finditer(text) if m.group().isascii()]
     longest = max((key.count(" ") + 1 for key in words), default=1)
     out, pos, i = [], 0, 0
     while i < len(runs):

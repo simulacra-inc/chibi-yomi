@@ -8,8 +8,7 @@
   unknown English words with Kanalizer).
 * Words outside the 20,000 that the LLM read in the training sentences are added too.
 * A word that Wikipedia writes more often as a piece of a longer word with other Latin letters (rgen of Jürgen, ndez
-  of Fernández) is left out: the dictionary replaces whole runs of ASCII letters, and would read Jürgen as
-  Jüアールジーイーエヌ.
+  of Fernández) is left out, since it is a piece of a name and not a word.
 * Phrases: runs of two or more English words joined by spaces that the LLM read in two or more training sentences,
   where kana pin the run down, with its commonest reading, if a word of the run is in the dictionary and the words
   read one by one (by the dictionary, or as the LLM read them alone) do not make that reading: thank you is サンキュー,
@@ -27,12 +26,11 @@ import unicodedata
 from multiprocessing import Pool
 from pathlib import Path
 
-from ..text import MARKS, check_word, load_dictionary, moras_of, write_dictionary
+from ..text import MARKS, OTHER_LATIN, check_word, load_dictionary, moras_of, write_dictionary
 from .haqumei import safe_reading
 from .synthetic import anchor_pattern, is_symbol
 
 # A run of ASCII letters beside another Latin letter is a piece of a longer word: Hergé gave herg, Führer hrer.
-OTHER_LATIN = "À-ÖØ-öø-ɏḀ-ỿ"
 LATIN = re.compile(rf"(?<![A-Za-z{OTHER_LATIN}])[A-Za-z]{{2,}}(?![A-Za-z{OTHER_LATIN}])")
 PIECE = re.compile(rf"(?<=[{OTHER_LATIN}])[A-Za-z]{{2,}}(?![A-Za-z])|(?<![A-Za-z])[A-Za-z]{{2,}}(?=[{OTHER_LATIN}])")
 WORD = re.compile(r"[A-Za-z]{4,}")
