@@ -14,7 +14,7 @@
   <img alt="Python 3.11" src="assets/badges/python.svg">
 </p>
 
-chibi-yomi is in development, and its weights are not published yet.
+The weights are at [simulacra-inc/chibi-yomi](https://huggingface.co/simulacra-inc/chibi-yomi) on Hugging Face.
 
 ## Benchmarks
 
