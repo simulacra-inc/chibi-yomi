@@ -37,8 +37,8 @@ accepted readings of its kanji.
 
 The synthetic sets are held-out sentences of the synthetic data an LLM wrote, scored against its readings, which favors
 chibi-yomi; where English words can be read more than one way, an LLM listed the readings in use, and any of them
-counts. In the browser, a sentence takes 10.1 ms with relaxed SIMD and 14.2 ms with SIMD, with the 6.8 MB int4 file
-and 10.7 MB of WebAssembly memory.
+counts. In the browser, a sentence takes 4.4 ms with relaxed SIMD and 14.2 ms with SIMD, with the 6.8 MB int4 file
+and 11.1 MB of WebAssembly memory.
 
 ## Architecture
 
