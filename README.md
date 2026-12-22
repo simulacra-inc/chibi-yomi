@@ -69,6 +69,12 @@ uv sync
 A checkpoint is a folder with `model.safetensors` and `config.json`. The package holds the English word dictionary as
 `chibi_yomi.WORDS`; with it, English words such as push and phrases such as thank you are read in kana. Some units
 written in letters, such as the kV of 12kV, are read as units right after a number, with or without the dictionary.
+The released checkpoint is downloaded with the
+[Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli):
+
+```sh
+hf download simulacra-inc/chibi-yomi model.safetensors config.json --local-dir runs/base
+```
 
 ```python
 import chibi_yomi
