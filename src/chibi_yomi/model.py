@@ -85,13 +85,18 @@ class ChibiYomi(nn.Module):
 
 def ctc_greedy(log_probs, slots, tokens):
     """The likeliest token of each slot, without repeats and blanks (token 0) -> a string for each sentence."""
+    return ["".join(token for token, _ in row) for row in ctc_slots(log_probs, slots, tokens)]
+
+
+def ctc_slots(log_probs, slots, tokens):
+    """What ctc_greedy reads, with the first slot of each token -> [(token, slot)] for each sentence."""
     best = log_probs.argmax(-1).cpu()
     out = []
     for row, mask in zip(best, slots.cpu()):
         previous, text = 0, []
-        for index in row[mask].tolist():
+        for slot, index in enumerate(row[mask].tolist()):
             if index != previous and index != 0:
-                text.append(tokens[index])
+                text.append((tokens[index], slot))
             previous = index
-        out.append("".join(text))
+        out.append(text)
     return out

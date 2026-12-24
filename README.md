@@ -87,8 +87,23 @@ print(r.symbols)   # layer 1 for chibi-tts: ['<bos>', 'h', 'e', 'N', 'k', 'o', '
 print(r.pitch)     # a pitch value from 0 to 3 for each symbol
 ```
 
-`reader.add_word("review", "レビュー")` adds a word or phrase to the dictionary, and a sentence with nothing to read
-raises `chibi_yomi.NothingToRead`.
+A sentence with nothing to read raises `chibi_yomi.NothingToRead`.
+
+### Your own words
+
+```python
+reader.add_word("深津", "フカ'ツ")                          # one word
+reader.add_dictionary("my-words.tsv")                    # a file of them
+reader.read("東雲さんです。", words=[("東雲", "シノ'ノメ")])   # for these sentences alone, before the dictionary's
+```
+
+A reading is katakana, with long vowels as ー. `'` comes after the mora the pitch falls after: `フカ'ツ`, `サクラ'` (after
+the word) or `'サクラ` (it does not fall). Without `'` the model decides, unlike in `tokens`, where a phrase without it is
+flat. A dictionary file has the line `chibi-yomi-words 3`, then a word, a tab and its reading a line.
+
+The longest word at each place is taken. A word is found wherever it is written, so 京都 is also found in 東京都: add 東京都
+too. English words of four or more letters and phrases are found in any case; shorter ones and those with digits, such as
+GPT and iPhone15, as they are written and not inside a longer run.
 
 ## Command line
 

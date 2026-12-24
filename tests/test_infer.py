@@ -17,26 +17,35 @@ def test_a_batch_reads_as_each_sentence_alone(reader, sentences):
 
 
 def test_dictionary_words_replace_english_in_any_case_and_can_be_added(reader, tmp_path):
-    assert reader.prepare("変更をpushした") == "変更をpushした"
+    assert reader.prepare("変更をpushした") == ("変更をpushした", [])
     path = tmp_path / "words.tsv"
     path.write_text("chibi-yomi-words 2\npush\tプッシュ\n", encoding="utf-8")
     assert reader.set_dictionary(path) == 1
     reader.add_word("Review", "レビュー")
-    assert reader.prepare("PUSHとreviewとITとpushed") == "プッシュとレビューとITとpushed"
-    reader.set_dictionary(path)
-    assert reader.prepare("review") == "review"
+    assert reader.prepare("PUSHとreviewとITとpushed")[0] == "プッシュとレビューとITとpushed"
+    assert reader.add_dictionary(path) == 2
+    assert reader.set_dictionary(path) == 1
+    assert reader.prepare("review")[0] == "review"
 
 
 def test_the_stages_called_one_by_one_give_what_read_gives(reader):
-    text = reader.prepare("変更をしました🙂")
+    text, spans = reader.prepare("変更をしました🙂", [("変更", "ヘ'ンコー")])
     with torch.no_grad():
         ids, mask = reader.char_ids([text])
         memory = reader.encode(ids, mask)
-        kana = reader.decode_kana(*reader.kana_log_probs(memory, mask))[0]
+        kana, places = reader.decode_kana(*reader.kana_log_probs(memory, mask), [spans])[0]
         mora_ids, mora_mask, moras = reader.mora_ids([kana])
-        fall, boundary, long = reader.accent(mora_ids, mora_mask, memory, mask)
-    assert reader.read_tokens([text])[0][2] == kana
-    assert reader.read_tokens([text])[0][3] == [bool(v) for v in long.argmax(-1)[0].tolist()]
+        heads = reader.accent(mora_ids, mora_mask, memory, mask)
+    tokens, long = reader.tokens(moras[0], spans, places, *(head[0] for head in heads))
+    assert reader.read_tokens([text], words=[("変更", "ヘ'ンコー")])[0] == (text, tokens, kana, long)
+    assert tokens.startswith("ヘ'ンコー")
+
+
+def test_words_given_with_a_sentence_are_for_it_alone_and_come_before_the_dictionary(reader):
+    reader.add_word("東京", "ヒガ'シ")
+    given = reader.read_tokens(["東京へ行こう!"], words=[("東京", "'ニシ")])[0]
+    assert given[1].startswith("ニシ") and given[0] == "東京へ行こう!"
+    assert reader.read_tokens(["東京へ行こう!"])[0][1].startswith("ヒガ'シ")
 
 
 def test_read_gives_layer1_of_its_reading(reader, sentences):

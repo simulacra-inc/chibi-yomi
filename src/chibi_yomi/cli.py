@@ -90,7 +90,7 @@ def main(argv=None):
     p = sub.add_parser("read", help="read sentences: the reading with its marks and layer 1")
     p.add_argument("model", help="a checkpoint folder")
     p.add_argument("text", nargs="+")
-    p.add_argument("--dictionary", help="an English word dictionary")
+    p.add_argument("--dictionary", help="a dictionary file")
 
     p = sub.add_parser("prepare", help="make the evaluation sets, the training data or the dictionary")
     steps = p.add_subparsers(dest="step", required=True)

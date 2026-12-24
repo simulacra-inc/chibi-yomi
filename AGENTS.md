@@ -25,7 +25,8 @@ belongs here.
   `format`, `model`, `name`, `version`, `license`, `source` (this repository and the commit), `data` (the credits of the
   training data) and every constant the computation uses. Nothing is filled in from a default.
 - A change of a parameter's name or shape, or of a key's meaning, raises `format`.
-- The dictionary (first line `chibi-yomi-words 2`) is not part of a checkpoint; it is made on Modal and kept in Git.
+- A dictionary is not part of a checkpoint. The standard one is made on Modal and kept in Git, with English words alone
+  (first line `chibi-yomi-words 2`); a user's has any words, with accents (`chibi-yomi-words 3`).
 
 ## Code
 
