@@ -4,7 +4,7 @@ import json
 import collections
 
 from chibi_yomi.prepare.english import CHECKED, build, count, llm_readings, llm_runs, phrases
-from chibi_yomi.text import load_dictionary
+from chibi_yomi.words import load_dictionary
 
 
 def write_labels(path, labels):

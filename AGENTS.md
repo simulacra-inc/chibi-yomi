@@ -9,10 +9,10 @@ belongs here.
 
 - `src/chibi_yomi/`: `config.py` the checkpoint's settings and reading and writing a checkpoint folder, `model.py` the
   network, `infer.py` `load(folder)` and the computation stage by stage, which chibi-runtime dumps as its reference,
-  `text.py` the model's text processing (kana, dictionary lookup, layer 1), `words.tsv` the English word dictionary
-  (`chibi_yomi.WORDS`), `data.py` the training data as `train.py` reads it, `prepare/` one module per source or step
-  that makes data (Haqumei's labels, Wikipedia, the synthetic data, the character table, the dictionary and
-  `checked-readings.tsv`, its corrected readings, the evaluation sets), `train.py`, `evaluate.py`, `cli.py` (the one
+  `text.py` the model's text processing (kana, layer 1), `words.py` the lookup in a dictionary, `words.tsv` the English
+  word dictionary (`chibi_yomi.WORDS`), `data.py` the training data as `train.py` reads it, `prepare/` one module per
+  source or step that makes data (Haqumei's labels, Wikipedia, the synthetic data, the character table, the dictionary
+  and `checked-readings.tsv`, its corrected readings, the evaluation sets), `train.py`, `evaluate.py`, `cli.py` (the one
   command `chibi-yomi`: read, prepare <step>, train, evaluate, checkpoint) and `modal/app.py` for runs on Modal.
 - `tests/`: shared fixtures in `conftest.py` and one `test_<module>.py` per module. Data and runs stay out of Git.
 - `assets/`: the README's images and the icon for the repository's social image. The benchmark figures are drawn by

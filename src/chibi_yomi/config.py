@@ -1,6 +1,6 @@
 """A checkpoint: a folder with model.safetensors (float32, under the names model.py gives) and config.json, which holds
 the identity, the training data's credits and every constant the computation uses, and nothing else; reading refuses a
-missing or unknown key. The English word dictionary is a file of its own (text.load_dictionary)."""
+missing or unknown key. The English word dictionary is a file of its own (words.load_dictionary)."""
 import json
 import subprocess
 from pathlib import Path

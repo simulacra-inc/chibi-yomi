@@ -1,4 +1,4 @@
-"""Making the standard English word dictionary (text.load_dictionary reads it): English words -> kana.
+"""Making the standard English word dictionary (words.load_dictionary reads it): English words -> kana.
 
 * Words: the 20,000 commonest runs of two or more Latin letters in the Wikipedia sentences (counted in lower case,
   Roman numerals left out), keeping those of four or more letters that are not abbreviations. A word is an
@@ -26,7 +26,8 @@ import unicodedata
 from multiprocessing import Pool
 from pathlib import Path
 
-from ..text import MARKS, OTHER_LATIN, check_word, load_dictionary, moras_of, write_dictionary
+from ..text import MARKS, moras_of
+from ..words import OTHER_LATIN, check_word, load_dictionary, write_dictionary
 from .haqumei import safe_reading
 from .synthetic import anchor_pattern, is_symbol
 

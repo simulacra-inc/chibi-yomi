@@ -9,7 +9,8 @@ import torch
 
 from . import config as checkpoint
 from .model import ChibiYomi, ctc_greedy
-from .text import LAYOUT, assemble, check_word, layer1, load_dictionary, normalize, split_moras, substitute
+from .text import LAYOUT, assemble, layer1, normalize, split_moras
+from .words import check_word, load_dictionary, substitute
 
 
 @dataclass(frozen=True)
