@@ -109,6 +109,7 @@ def test_a_word_of_latin_letters_or_digits_is_found_as_written_and_not_inside_an
     words = [("GPT", "ジーピーティー"), ("iPhone15", "アイフォーンフィフティーン"), ("3月", "サンガツ")]
     assert [w for w, *_ in found("GPTとiPhone15は3月", *words)] == ["GPT", "iPhone15", "3月"]
     assert found("gpt、GPTs、GPT4、iPhone150、13月、éGPT", *words) == []
+    assert Words({}).with_words([("gpt", "ジーピーティー")]).find("GPT") == ("GPT", [])
 
 
 def test_a_word_with_an_english_word_or_a_unit_in_it_is_kept_as_written():

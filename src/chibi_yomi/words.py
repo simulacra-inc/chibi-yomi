@@ -147,9 +147,9 @@ class Words:
 
     def __init__(self, readings):
         self.readings = readings
-        english = [key for key in readings if is_english(key)]
-        self.longest_phrase = max((key.count(" ") + 1 for key in english), default=1)
-        self.others = readings.keys() - set(english)
+        self.english = {key for key in readings if is_english(key)}
+        self.others = readings.keys() - self.english
+        self.longest_phrase = max((key.count(" ") + 1 for key in self.english), default=1)
         self.longest = max(map(len, self.others), default=0)
 
     def with_words(self, words):
@@ -163,7 +163,7 @@ class Words:
             if any(text[runs[j][1]:runs[j + 1][0]].strip(" ") for j in range(n - 1)):
                 continue
             key = " ".join(text[s:e] for s, e in runs[:n]).lower()
-            if key in self.readings:
+            if key in self.english:
                 return runs[n - 1][1], self.readings[key]
         return None
 
